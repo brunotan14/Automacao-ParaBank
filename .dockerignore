@@ -1,0 +1,11 @@
+.git
+.github
+.claude
+.playwright-mcp
+docs
+node_modules
+painel-report
+playwright-report
+test-results
+.env
+parabank.log

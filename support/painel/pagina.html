@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel de testes do ParaBank</title>
+<style>
+  :root { --fundo:#f3f5f7; --folha:#fff; --texto:#17212b; --fraco:#586675; --linha:#d5dce3; --azul:#17608f; --ok:#1b7145; --erro:#b3261e; --ok-fundo:#e4f3ea; --erro-fundo:#fbe8e6; --azul-fundo:#e3eff7; }
+  @media (prefers-color-scheme: dark) { :root { --fundo:#11171d; --folha:#1a222b; --texto:#e7edf2; --fraco:#9cabb9; --linha:#303c48; --azul:#7dbbe4; --ok:#77cf9e; --erro:#f3968e; --ok-fundo:#183526; --erro-fundo:#43201d; --azul-fundo:#19364a; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--fundo); color:var(--texto); font:15px/1.5 system-ui, sans-serif; }
+  header, main { max-width:1360px; margin:0 auto; padding:20px 24px; }
+  header { padding-bottom:0; }
+  h1 { font-size:22px; margin:0; } h2 { font-size:19px; margin:0; text-wrap:balance; } h3 { font-size:14px; margin:18px 0 6px; }
+  .fraco { color:var(--fraco); } .numeros { font-variant-numeric:tabular-nums; }
+  .topo { display:flex; flex-wrap:wrap; gap:8px 24px; justify-content:space-between; align-items:baseline; }
+  .barra { display:flex; height:10px; border-radius:5px; overflow:hidden; background:var(--linha); margin:14px 0 8px; }
+  .barra span { transition:width .3s; } .barra .passou { background:var(--ok); } .barra .falhou { background:var(--erro); }
+  #aviso { margin-top:14px; padding:12px 16px; border-radius:8px; font-weight:600; white-space:pre-wrap; }
+  #aviso.passou { background:var(--ok-fundo); color:var(--ok); } #aviso.falhou { background:var(--erro-fundo); color:var(--erro); }
+  main { display:grid; grid-template-columns:minmax(300px,400px) minmax(0,1fr); gap:20px; align-items:start; }
+  section { background:var(--folha); border:1px solid var(--linha); border-radius:10px; }
+  #lista { max-height:calc(100vh - 40px); overflow:auto; padding:6px 0 12px; }
+  #lista h3 { margin:14px 16px 4px; }
+  #lista button { display:grid; grid-template-columns:74px 1fr auto; gap:8px; width:100%; padding:7px 16px; border:0; background:none; color:inherit; font:inherit; font-size:14px; text-align:left; cursor:pointer; }
+  #lista button:hover { background:var(--fundo); } #lista button[aria-current=true] { background:var(--azul-fundo); }
+  button:focus-visible { outline:2px solid var(--azul); outline-offset:-2px; }
+  .situacao { font-weight:600; font-size:13px; color:var(--fraco); }
+  .situacao.passou { color:var(--ok); } .situacao.falhou { color:var(--erro); } .situacao.rodando { color:var(--azul); }
+  #detalhe { padding:20px; min-width:0; }
+  #seguir { margin-bottom:14px; padding:6px 12px; border:1px solid var(--azul); border-radius:6px; background:none; color:var(--azul); font:inherit; cursor:pointer; }
+  .criterio { margin:12px 0 0; padding:12px 14px; background:var(--azul-fundo); border-radius:8px; font-size:16px; }
+  #tela { display:block; width:100%; max-height:560px; object-fit:contain; object-position:top left; border:1px solid var(--linha); border-radius:6px; background:#fff; }
+  ol { list-style:none; margin:0; padding:0; max-height:260px; overflow:auto; font-size:14px; }
+  ol li { display:grid; grid-template-columns:96px 1fr; gap:8px; padding:3px 0; border-bottom:1px solid var(--linha); overflow-wrap:anywhere; }
+  li.erro { color:var(--erro); } li.rodando { color:var(--azul); font-weight:600; }
+  pre { margin:0; padding:12px; background:var(--fundo); border-radius:6px; overflow:auto; max-height:300px; font-size:13px; }
+  pre.erro { background:var(--erro-fundo); white-space:pre-wrap; }
+  #agora { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr)); gap:16px; min-width:0; }
+  #agora button { display:flex; flex-direction:column; gap:8px; padding:16px; min-width:0; border:1px solid var(--linha); border-radius:10px; background:var(--folha); color:inherit; font:inherit; text-align:left; cursor:pointer; }
+  #agora button:hover { border-color:var(--azul); }
+  #agora strong { font-size:16px; line-height:1.35; } #agora .criterio { margin:0; padding:10px 12px; font-size:14px; }
+  #agora .quadro { width:100%; aspect-ratio:16/9; margin-top:auto; border:1px solid var(--linha); border-radius:6px; background:#fff; object-fit:cover; object-position:top; }
+  #agora .passo { font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  [hidden] { display:none !important; }
+  @media (max-width:860px) { main { grid-template-columns:minmax(0,1fr); } #detalhe, #agora { order:-1; } #lista { max-height:none; } }
+  @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="topo"><h1 id="cabecalho">Preparando a execução</h1><span id="tempo" class="fraco numeros"></span></div>
+  <div class="barra" aria-hidden="true"><span id="b-passou" class="passou"></span><span id="b-falhou" class="falhou"></span></div>
+  <div id="contagem" class="numeros" role="status"></div>
+  <div id="aviso" hidden></div>
+</header>
+<main>
+  <section id="lista" aria-label="Testes"></section>
+  <div id="agora" aria-label="Testes em execução" hidden></div>
+  <section id="detalhe" aria-label="Teste selecionado">
+    <button id="seguir" type="button" hidden>Voltar aos testes em execução</button>
+    <div class="topo"><h2 id="titulo"></h2><span id="situacao" class="situacao"></span></div>
+    <div id="requisito" class="fraco"></div>
+    <p id="criterio" class="criterio"></p>
+    <div id="bloco-erro" hidden><h3>Por que falhou</h3><pre id="erro" class="erro"></pre></div>
+    <div id="bloco-tela" hidden><h3 id="rotulo-tela"></h3><img id="tela" alt="Tela do ParaBank durante o teste"></div>
+    <div id="bloco-observado" hidden><h3>O que foi observado</h3><div id="observado"></div></div>
+    <div id="bloco-passos" hidden><h3>Passos</h3><ol id="passos"></ol></div>
+  </section>
+</main>
+<script>
+const FINAL = /*DADOS*/ null;
+const NOMES = { pendente:'Na fila', rodando:'Rodando', passou:'Passou', falhou:'Falhou', pulado:'Pulado' };
+const TIPOS = { etapa:'Etapa', acao:'Ação', verificacao:'Verificação' };
+const el = (id) => document.getElementById(id);
+const criar = (tag, classe, texto) => { const n = document.createElement(tag); if (classe) n.className = classe; if (texto !== undefined) n.textContent = texto; return n; };
+const segundos = (ms) => (ms / 1000).toFixed(1).replace('.', ',') + ' s';
+const relogio = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ' min ' + String(s % 60).padStart(2, '0') + ' s'; };
+const plural = (n, um, muitos) => `${n} ${n === 1 ? um : muitos}`;
+let estado = null, escolhido = null, ultimo = null, desenhado = '';
+
+function atual() {
+  const casos = estado.casos;
+  if (escolhido) return casos.find((c) => c.id === escolhido);
+  const rodando = casos.find((c) => c.situacao === 'rodando');
+  if (rodando) ultimo = rodando.id;
+  if (estado.fim) return casos.find((c) => c.situacao === 'falhou') || casos[0];
+  return rodando || casos.find((c) => c.id === ultimo) || casos[0];
+}
+
+function desenhar() {
+  const conta = (s) => estado.casos.filter((c) => c.situacao === s).length;
+  const total = estado.casos.length, passou = conta('passou'), falhou = conta('falhou'), pulado = conta('pulado');
+  const feitos = passou + falhou + pulado;
+  el('cabecalho').textContent = estado.fim ? 'Relatório final do ParaBank' : 'Testando o ParaBank';
+  el('b-passou').style.width = (100 * passou / total) + '%';
+  el('b-falhou').style.width = (100 * falhou / total) + '%';
+  el('contagem').textContent = `${feitos} de ${total} concluídos: ${plural(passou, 'passou', 'passaram')}, ${plural(falhou, 'falhou', 'falharam')}, ${plural(pulado, 'pulado', 'pulados')}`;
+  mostrarTempo();
+
+  const aviso = el('aviso'), semRodar = total - feitos;
+  const tudoCerto = estado.resultado === 'passed' && !estado.erros.length;
+  aviso.hidden = !estado.fim && !estado.erros.length;
+  aviso.className = tudoCerto ? 'passou' : 'falhou';
+  aviso.textContent = tudoCerto
+    ? `Execução concluída sem falhas em ${new Date(estado.fim).toLocaleString('pt-BR')}.` + (pulado ? ` ${plural(pulado, 'teste foi pulado', 'testes foram pulados')}.` : '')
+    : [estado.fim ? `Execução terminada com ${plural(falhou, 'falha', 'falhas')}` + (semRodar ? ` e ${plural(semRodar, 'teste', 'testes')} sem rodar.` : '.') : '', ...estado.erros].filter(Boolean).join('\n');
+
+  const rodando = estado.casos.filter((c) => c.situacao === 'rodando');
+  const lado = !escolhido && !estado.fim && rodando.length > 0;
+  el('agora').hidden = !lado; el('detalhe').hidden = lado;
+  const caso = lado ? undefined : atual();
+  desenharLista(caso, rodando);
+  if (lado) desenharAgora(rodando);
+  if (caso) desenharCaso(caso);
+}
+
+const cartoes = new Map();
+function desenharAgora(rodando) {
+  for (const [id, cartao] of cartoes) if (!rodando.some((c) => c.id === id)) { cartao.remove(); cartoes.delete(id); }
+  for (const c of rodando) {
+    let cartao = cartoes.get(c.id);
+    if (!cartao) {
+      cartao = criar('button'); cartao.type = 'button';
+      cartao.onclick = () => { escolhido = c.id; desenhar(); };
+      const quadro = criar('img', 'quadro'); quadro.alt = ''; quadro.hidden = true;
+      cartao.append(criar('span', 'fraco', c.requisito), criar('strong', '', c.titulo), criar('span', 'criterio', c.criterio || 'Sem critério associado.'), quadro, criar('span', 'passo fraco'));
+      cartoes.set(c.id, cartao); el('agora').append(cartao);
+    }
+    const passo = c.passos.at(-1);
+    // Quem ainda espera a vez vai para o fim, atrás dos que estão agindo.
+    cartao.style.order = passo ? 0 : 1;
+    cartao.lastChild.textContent = passo ? `${TIPOS[passo.tipo]}: ${passo.texto}` : 'Esperando a vez de começar';
+  }
+}
+function atualizarQuadros() {
+  for (const [id, cartao] of cartoes) {
+    const nova = new Image();
+    nova.onload = () => { const quadro = cartao.querySelector('img'); quadro.src = nova.src; quadro.hidden = false; };
+    nova.src = `/quadro?caso=${encodeURIComponent(id)}&t=${Date.now()}`;
+  }
+}
+
+function desenharLista(caso, rodando) {
+  // Só refaz a lista quando ela muda, para não perder o foco do teclado nem a rolagem.
+  const chave = caso?.id + '|' + estado.casos.map((c) => c.situacao).join();
+  if (chave === desenhado) return;
+  desenhado = chave;
+  const lista = el('lista'), rolagem = lista.scrollTop, focado = document.activeElement?.dataset?.id;
+  lista.replaceChildren();
+  let requisito = '';
+  for (const c of estado.casos) {
+    if (c.requisito !== requisito) lista.append(criar('h3', '', requisito = c.requisito));
+    const botao = criar('button');
+    botao.type = 'button'; botao.dataset.id = c.id;
+    botao.setAttribute('aria-current', String(c === caso || (!caso && rodando.includes(c))));
+    botao.append(criar('span', 'situacao ' + c.situacao, NOMES[c.situacao]), criar('span', '', c.titulo), criar('span', 'fraco numeros', c.duracaoMs && c.situacao !== 'rodando' ? segundos(c.duracaoMs) : ''));
+    botao.onclick = () => { escolhido = c.id; desenhar(); };
+    lista.append(botao);
+    if (c.id === focado) botao.focus({ preventScroll: true });
+  }
+  lista.scrollTop = rolagem;
+  const marcado = lista.querySelector('[aria-current=true]');
+  if (marcado && !escolhido && !estado.fim) {
+    const fora = marcado.offsetTop - lista.offsetTop;
+    if (fora < lista.scrollTop || fora > lista.scrollTop + lista.clientHeight - 60) lista.scrollTop = fora - 80;
+  }
+}
+
+function desenharCaso(c) {
+  el('seguir').hidden = !escolhido || !!estado.fim;
+  el('titulo').textContent = c.titulo;
+  el('situacao').textContent = NOMES[c.situacao]; el('situacao').className = 'situacao ' + c.situacao;
+  el('requisito').textContent = c.requisito + (c.prioridade ? ` (prioridade ${c.prioridade})` : '');
+  el('criterio').textContent = c.criterio ? 'O que está sendo testado: ' + c.criterio : 'Sem critério associado.';
+  el('bloco-erro').hidden = !c.erro; el('erro').textContent = c.erro;
+  el('rotulo-tela').textContent = c.situacao === 'rodando' ? 'Tela ao vivo' : 'Última tela';
+  mostrarTela(c);
+  el('bloco-observado').hidden = !c.observado.length;
+  el('observado').replaceChildren(...c.observado.flatMap((o) => [criar('div', 'fraco', o.titulo), criar('pre', '', o.dados)]));
+  el('bloco-passos').hidden = !c.passos.length;
+  const passos = el('passos');
+  passos.replaceChildren(...c.passos.map((p) => { const li = criar('li', p.situacao); li.append(criar('span', 'fraco', TIPOS[p.tipo]), criar('span', '', p.texto)); return li; }));
+  if (c.situacao === 'rodando') passos.scrollTop = passos.scrollHeight;
+}
+
+let casoDaTela = null;
+function mostrarTela(c) {
+  const img = el('tela');
+  if (c.id !== casoDaTela) { casoDaTela = c.id; img.removeAttribute('src'); el('bloco-tela').hidden = true; }
+  if (c.quadro) { img.src = c.quadro; el('bloco-tela').hidden = false; return; }
+  if (estado.fim || c.situacao === 'pendente') return;
+  const nova = new Image();
+  nova.onload = () => { if (casoDaTela === c.id && !estado.fim) { img.src = nova.src; el('bloco-tela').hidden = false; } };
+  nova.src = `/quadro?caso=${encodeURIComponent(c.id)}&t=${Date.now()}`;
+}
+function mostrarTempo() { if (estado) el('tempo').textContent = 'Tempo total: ' + relogio((estado.fim || Date.now()) - estado.inicio); }
+
+el('seguir').onclick = () => { escolhido = null; desenhar(); };
+if (FINAL) { estado = FINAL; desenhar(); }
+else {
+  const fonte = new EventSource('/eventos');
+  fonte.onmessage = (e) => { estado = JSON.parse(e.data); if (estado.fim) { fonte.close(); escolhido = null; } desenhar(); };
+  fonte.onerror = () => {
+    if (estado?.fim) return;
+    fonte.close();
+    el('aviso').hidden = false; el('aviso').className = 'falhou';
+    el('aviso').textContent = 'A execução foi interrompida antes do fim. Os resultados abaixo são parciais.';
+  };
+  setInterval(() => { if (!estado || estado.fim) return; mostrarTempo(); if (!escolhido) return atualizarQuadros(); const c = atual(); if (c?.situacao === 'rodando') mostrarTela(c); }, 400);
+}
+</script>
+</body>
+</html>

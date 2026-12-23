@@ -1,0 +1,35 @@
+name: parabank
+
+services:
+  # ParaBank descartável: base nova a cada subida, sem limite de requisições.
+  # Uma instância por worker, porque o produto falha com operações simultâneas.
+  parabank:
+    image: parasoft/parabank@sha256:040054fe3fb1505020b8ab14313b9bd9032c24ada6eb1e3b096dc1288fe3b081
+    scale: 4
+    ports:
+      - "127.0.0.1:8081-8084:8080"
+    healthcheck:
+      # A imagem não traz curl. Antes da primeira visita o site responde 302 e cria a base ao ser seguido.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /parabank/index.htm HTTP/1.0\\r\\n\\r\\n' >&3 && head -1 <&3 | grep -Eq ' (200|302) '"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+
+  testes:
+    profiles: [testes]
+    build: .
+    depends_on:
+      parabank:
+        condition: service_healthy
+    environment:
+      BASE_URLS: >-
+        http://parabank-parabank-1:8080/parabank/,
+        http://parabank-parabank-2:8080/parabank/,
+        http://parabank-parabank-3:8080/parabank/,
+        http://parabank-parabank-4:8080/parabank/
+      PAINEL: "1"
+      PAINEL_SEM_ABRIR: "1"
+      CI: ${CI:-}
+    init: true
+    # O padrão de 64 MB derruba o Chromium.
+    shm_size: 1gb

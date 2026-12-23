@@ -1,0 +1,26 @@
+{
+  "name": "automacao-parabank",
+  "version": "1.0.0",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "test": "PAINEL=1 playwright test",
+    "test:terminal": "playwright test",
+    "test:fumaca": "PAINEL=1 playwright test --grep @p1",
+    "test:felizes": "PAINEL=1 playwright test --grep \"@p1|@p2\"",
+    "local": "./scripts/testar-local.sh",
+    "local:parar": "docker compose down --volumes",
+    "docker": "./scripts/testar-no-docker.sh",
+    "tipos": "tsc --noEmit",
+    "report": "playwright show-report",
+    "report:painel": "open painel-report/index.html"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2"
+  }
+}

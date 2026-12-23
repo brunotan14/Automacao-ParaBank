@@ -1,0 +1,10 @@
+node_modules/
+playwright-report/
+painel-report/
+test-results/
+.playwright-mcp/
+.env
+.DS_Store
+docs/
+.claude/
+parabank.log
