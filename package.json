@@ -12,6 +12,8 @@
     "local:parar": "docker compose down --volumes",
     "docker": "./scripts/testar-no-docker.sh",
     "tipos": "tsc --noEmit",
+    "camadas": "node scripts/verificar-camadas.mjs",
+    "verificar": "npm run tipos && npm run camadas",
     "report": "playwright show-report",
     "report:painel": "open painel-report/index.html"
   },

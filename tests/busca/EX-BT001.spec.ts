@@ -1,4 +1,5 @@
 import { anexarObservado, criterio } from '../../support/evidencias';
+import { diaAnterior } from '../../support/datas';
 import { expect, test, type App, type Massa } from '../../support/fixtures';
 import { MENSAGENS_DE_BUSCA } from '../../support/telas/buscaTela';
 
@@ -21,6 +22,21 @@ async function comDoisPagamentos(app: App, massa: Massa) {
   return { data, id };
 }
 
+/** Compara o resultado inteiro: uma linha a mais também é erro da busca. */
+async function exigirSoOsDoisPagamentos(app: App, data: string) {
+  await expect(app.busca.linhas).toHaveCount(2);
+  for (const valor of [VALOR_PROCURADO, OUTRO_VALOR]) {
+    const linha = app.busca.linhas.filter({ hasText: `$${valor}` });
+    await expect(linha).toHaveCount(1);
+    await expect(linha).toContainText(data);
+  }
+}
+
+async function exigirResultadoVazio(app: App) {
+  await expect(app.busca.resultado).toBeVisible();
+  await expect(app.busca.linhas).toHaveCount(0);
+}
+
 test.describe('EX-BT001 - Busca de transações', () => {
   test(
     'CA1 - busca por id mostra só a transação',
@@ -38,29 +54,41 @@ test.describe('EX-BT001 - Busca de transações', () => {
   );
 
   test(
-    'CA2 - busca por data mostra a transação do dia',
-    criterio('EX-BT001 CA2', 'Por data: mostra a transação daquele dia.', 2),
+    'CA2 - busca por data mostra só as transações do dia',
+    criterio('EX-BT001 CA2', 'Por data: mostra só as transações daquele dia; outro dia não traz nada.', 2),
     async ({ app, massa }) => {
       const { data } = await comDoisPagamentos(app, massa);
       await app.busca.buscarPorData(data);
 
-      await expect(app.busca.linhas.filter({ hasText: `$${VALOR_PROCURADO}` })).toHaveCount(1);
-      await expect(app.busca.linhas.filter({ hasText: `$${VALOR_PROCURADO}` })).toContainText(data);
+      await exigirSoOsDoisPagamentos(app, data);
+      const encontradas = await app.busca.linhas.allInnerTexts();
 
-      await anexarObservado('Resultado', { data, linhas: await app.busca.linhas.allInnerTexts() });
+      const vespera = diaAnterior(data);
+      await app.menu.abrir('Find Transactions');
+      await app.busca.buscarPorData(vespera);
+      await exigirResultadoVazio(app);
+
+      await anexarObservado('Resultado', { [data]: encontradas, [vespera]: [] });
     },
   );
 
   test(
-    'CA3 - busca por faixa de datas mostra a transação',
-    criterio('EX-BT001 CA3', 'Por faixa de datas: mostra a transação.', 2),
+    'CA3 - busca por faixa de datas mostra só as transações do período',
+    criterio('EX-BT001 CA3', 'Por faixa de datas: mostra só as transações do período; outro período não traz nada.', 2),
     async ({ app, massa }) => {
       const { data } = await comDoisPagamentos(app, massa);
       await app.busca.buscarPorFaixa(data, data);
 
-      await expect(app.busca.linhas.filter({ hasText: `$${VALOR_PROCURADO}` })).toHaveCount(1);
+      await exigirSoOsDoisPagamentos(app, data);
+      const encontradas = await app.busca.linhas.allInnerTexts();
 
-      await anexarObservado('Resultado', { de: data, ate: data, linhas: await app.busca.linhas.allInnerTexts() });
+      const vespera = diaAnterior(data);
+      const antevespera = diaAnterior(vespera);
+      await app.menu.abrir('Find Transactions');
+      await app.busca.buscarPorFaixa(antevespera, vespera);
+      await exigirResultadoVazio(app);
+
+      await anexarObservado('Resultado', { [`${data} a ${data}`]: encontradas, [`${antevespera} a ${vespera}`]: [] });
     },
   );
 
@@ -76,8 +104,7 @@ test.describe('EX-BT001 - Busca de transações', () => {
 
       await app.menu.abrir('Find Transactions');
       await app.busca.buscarPorValor(VALOR_SEM_TRANSACAO);
-      await expect(app.busca.resultado).toBeVisible();
-      await expect(app.busca.linhas).toHaveCount(0);
+      await exigirResultadoVazio(app);
 
       await anexarObservado('Resultado', { [VALOR_PROCURADO]: encontradas, [VALOR_SEM_TRANSACAO]: [] });
     },

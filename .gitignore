@@ -5,6 +5,10 @@ test-results/
 .playwright-mcp/
 .env
 .DS_Store
-docs/
+# De docs/, só a matriz e os bugs são publicados.
+docs/*
+!docs/matriz-de-testes.md
+!docs/bugs/
+.relatorios.*
 .claude/
 parabank.log

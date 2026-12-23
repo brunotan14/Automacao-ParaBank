@@ -10,4 +10,4 @@ RUN npm ci
 
 COPY --chown=pwuser:pwuser . .
 
-CMD ["sh", "-c", "npm run tipos && npm run test:terminal"]
+CMD ["sh", "-c", "npm run verificar && npm run test:terminal"]

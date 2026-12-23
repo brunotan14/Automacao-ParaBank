@@ -8,6 +8,9 @@ Suíte E2E (Playwright + TypeScript) do ParaBank, site público de demonstraçã
 - Telas ficam em `support/telas/`, uma fábrica por arquivo, e não chamam a API.
 - A API monta a pré-condição; o critério é verificado pela tela.
 - Todo caso usa `criterio(...)` e anexa o que observou com `anexarObservado`.
+- Em busca e filtro, compare o resultado inteiro e prove também o que não deve aparecer.
+- Critério novo ou alterado muda também `docs/matriz-de-testes.md`.
+- `npm run verificar` confere tipos e as regras de importação (`scripts/verificar-camadas.mjs`).
 - Compare saldos por diferença: o saldo inicial é configuração global e muda.
 - Nunca acione nada em `admin.htm`, nem `cleanDB`, `initializeDB`, `setParameter` ou os endpoints de JMS.
 - Não reduza o intervalo entre largadas (`support/ritmo.ts`): o site público responde 429 a rajadas.

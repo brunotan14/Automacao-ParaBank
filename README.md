@@ -37,7 +37,7 @@ Relatórios e tipos:
 ```bash
 npm run report:painel             # abre o último relatório do painel
 npm run report                    # abre o relatório técnico do Playwright
-npm run tipos                     # checagem de tipos
+npm run verificar                 # tipos e regras de importação entre camadas
 ```
 
 ## Por que uma instância por worker
@@ -46,7 +46,7 @@ O ParaBank recusa operações simultâneas de clientes diferentes. Por isso o co
 
 ## Pipeline
 
-`.github/workflows/testes.yml` roda em pull request, em push na `main` e sob demanda. Chama `scripts/testar-no-docker.sh`, o mesmo de `npm run docker`, e guarda os relatórios da execução. Não usa o site público nem segredos.
+`.github/workflows/testes.yml` roda em pull request, em push na `main` e sob demanda. Chama `scripts/testar-no-docker.sh`, o mesmo de `npm run docker`, que confere tipos e camadas antes dos testes, e guarda os relatórios da execução. Não usa o site público nem segredos.
 
 ## Painel
 
@@ -57,6 +57,8 @@ O ParaBank recusa operações simultâneas de clientes diferentes. Por isso o co
 O painel só atende nesta máquina e não acrescenta requisições ao ParaBank.
 
 ## Requisitos
+
+A [matriz de testes](docs/matriz-de-testes.md) traz os 37 critérios, com a prioridade e o motivo de cada resultado esperado, e os defeitos encontrados que a suíte não cobre.
 
 | Pasta | Requisitos |
 |---|---|
