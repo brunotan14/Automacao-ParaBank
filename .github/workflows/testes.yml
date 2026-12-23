@@ -1,0 +1,62 @@
+name: Testes E2E
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# A pipeline só lê o código. Não usa segredos.
+permissions:
+  contents: read
+
+# Um push novo no mesmo PR cancela a execução anterior; na main, cada commit termina a sua.
+concurrency:
+  group: testes-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  e2e:
+    name: E2E em contêineres
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Tipos e testes, contra um ParaBank descartável. O mesmo comando roda na máquina.
+      - name: Testar no Docker
+        run: ./scripts/testar-no-docker.sh
+
+      - name: Resumir o resultado
+        if: ${{ !cancelled() }}
+        run: |
+          if [ -f test-results/resultado.json ]; then
+            jq -r '.stats | "| Passaram | Falharam | Pulados | Tempo |\n|---|---|---|---|\n| \(.expected) | \(.unexpected) | \(.skipped) | \(.duration / 1000 | round) s |"' \
+              test-results/resultado.json >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "A suíte não chegou a rodar. Veja o log do passo anterior." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Guardar os relatórios
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: relatorios
+          path: |
+            painel-report/
+            playwright-report/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Guardar os traces e o log do ParaBank
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: diagnostico-da-falha
+          path: |
+            test-results/
+            parabank.log
+          if-no-files-found: ignore
+          retention-days: 7
